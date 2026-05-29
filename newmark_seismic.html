@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Análisis Sísmico — Newmark-β</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.4rem;
+      color: #2c3e50;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; color: #2c3e50; }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .param-item label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+    .param-item label span { font-weight: 700; color: #2c3e50; }
+    input[type=range] { width: 100%; accent-color: #3b82f6; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      padding: 9px 18px;
+      border: 1.5px solid #3b82f6;
+      border-radius: 8px;
+      background: #fff;
+      color: #3b82f6;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    button:hover { background: #3b82f6; color: #fff; }
+    button.primary { background: #3b82f6; color: #fff; }
+    button.primary:hover { background: #2563eb; }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .charts-row { grid-template-columns: 1fr; } }
+    .chart-box canvas { width: 100% !important; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+    .chart-legend { font-size: 0.78rem; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
+    .t-slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.83rem; }
+    .t-slider-row input { flex: 1; }
+    .t-label { font-weight: 700; color: #2c3e50; white-space: nowrap; }
+    #loading { display: none; text-align: center; padding: 8px; font-size: 0.85rem; color: #6b7280; }
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid #d1d5db; border-top-color: #3b82f6;
+      border-radius: 50%; animation: spin 0.6s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<h1>🌍 Análisis Sísmico — Método de Newmark-β</h1>
+
+<!-- PARÁMETROS -->
+<div class="card">
+  <h2>Parámetros del análisis</h2>
+  <div class="params-grid">
+    <div class="param-item">
+      <label>Amortiguamiento ξ <span id="xi-val">5%</span></label>
+      <input type="range" id="xi" min="1" max="20" step="1" value="5">
+    </div>
+    <div class="param-item">
+      <label>Tipo de sismo <span id="sismo-val">Sintético</span></label>
+      <input type="range" id="sismo" min="0" max="2" step="1" value="0">
+      <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#9ca3af;">
+        <span>Sintético</span><span>Pulso</span><span>Real</span>
+      </div>
+    </div>
+    <div class="param-item">
+      <label>Resolución T <span id="pts-val">80 pts</span></label>
+      <input type="range" id="pts" min="20" max="200" step="10" value="80">
+    </div>
+    <div class="param-item">
+      <label>Duración sismo (s) <span id="dur-val">15 s</span></label>
+      <input type="range" id="dur" min="5" max="40" step="5" value="15">
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="primary" onclick="calcularEspectro()">⚡ Calcular espectro ↗</button>
+    <button onclick="verRespuesta()">Ver respuesta en T seleccionado ↗</button>
+  </div>
+  <div id="loading"><span class="spinner"></span>Calculando espectro…</div>
+</div>
+
+<!-- GRÁFICAS MEDIAS -->
+<div class="charts-row" style="margin-bottom:20px;">
+  <div class="card chart-box">
+    <h2>Registro de aceleración del suelo</h2>
+    <div class="chart-legend">
+      <span><span class="legend-dot" style="background:#3b82f6;"></span>ü_g(t) [g]</span>
+    </div>
+    <canvas id="chartAcel" height="160"></canvas>
+  </div>
+  <div class="card chart-box">
+    <h2>Respuesta del oscilador (T seleccionado)</h2>
+    <div class="t-slider-row">
+      <span class="t-label" id="t-sel-label">T = 1.05 s</span>
+      <input type="range" id="T-sel" min="0.05" max="4.0" step="0.05" value="1.05">
+    </div>
+    <div class="chart-legend">
+      <span><span class="legend-dot" style="background:#f97316;"></span>ẍ_abs(t)</span>
+      <span><span class="legend-dot" style="background:#22c55e;border-radius:50%;"></span>Sa máx</span>
+    </div>
+    <canvas id="chartResp" height="160"></canvas>
+  </div>
+</div>
+
+<!-- ESPECTRO -->
+<div class="card">
+  <h2>Espectro de respuesta Sa(T)</h2>
+  <div class="chart-legend">
+    <span><span class="legend-dot" style="background:#7c3aed;"></span>Sa(T, ξ) [g]</span>
+    <span><span class="legend-dot" style="background:#f97316;border-radius:50%;"></span>T seleccionado</span>
+  </div>
+  <canvas id="chartSpec" height="220"></canvas>
+</div>
+
+<script>
+let accelRecord = {};
+let spectrumT = [], spectrumSa = [];
+let chartAcel, chartResp, chartSpec;
+
+const simoLabels = ['Sintético', 'Pulso', 'Real'];
+document.getElementById('xi').addEventListener('input', e => document.getElementById('xi-val').textContent = e.target.value + '%');
+document.getElementById('sismo').addEventListener('input', e => document.getElementById('sismo-val').textContent = simoLabels[+e.target.value]);
+document.getElementById('pts').addEventListener('input', e => document.getElementById('pts-val').textContent = e.target.value + ' pts');
+document.getElementById('dur').addEventListener('input', e => document.getElementById('dur-val').textContent = e.target.value + ' s');
+document.getElementById('T-sel').addEventListener('input', e => {
+  document.getElementById('t-sel-label').textContent = `T = ${parseFloat(e.target.value).toFixed(2)} s`;
+  verRespuesta();
+});
+
+function generarSismo(tipo, dur, dt=0.01) {
+  const n = Math.round(dur / dt) + 1;
+  const t = Array.from({length: n}, (_, i) => i * dt);
+  let a = new Array(n).fill(0);
+  if (tipo === 0) {
+    let seed = 12345;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) & 0xffffffff; return (seed >>> 0) / 0xffffffff * 2 - 1; };
+    let raw = t.map(() => rand());
+    for (let k = 2; k < n-2; k++) raw[k] = (raw[k-2]+raw[k-1]+raw[k]+raw[k+1]+raw[k+2])/5;
+    const t1 = dur*0.1, t2 = dur*0.6;
+    const env = t.map(ti => ti < t1 ? (ti/t1)**2 : ti < t2 ? 1.0 : Math.exp(-3*(ti-t2)/(dur-t2)));
+    a = raw.map((r, i) => r * env[i] * 0.4);
+  } else if (tipo === 1) {
+    const fp = 1.5, t0 = dur/3;
+    a = t.map(ti => { const u = Math.PI*fp*(ti-t0); return (1-2*u*u)*Math.exp(-u*u)*0.5; });
+  } else {
+    const freqs=[0.5,1.0,1.5,2.0,3.0,4.0,5.0], amps=[0.05,0.12,0.20,0.15,0.10,0.07,0.04], phases=[0.3,1.1,2.4,0.8,1.7,0.5,2.1];
+    const env = t.map(ti => { const t1=dur*0.05,t2=dur*0.55; return ti<t1?ti/t1:ti<t2?1:Math.exp(-2*(ti-t2)/(dur-t2)); });
+    a = t.map((ti,i) => { let s=0; freqs.forEach((f,j)=>s+=amps[j]*Math.sin(2*Math.PI*f*ti+phases[j])); return s*env[i]; });
+  }
+  return { t, a };
+}
+
+function newmarkBeta(m, c, k, ag, dt, gamma=0.5, beta=0.25) {
+  const n = ag.length;
+  const u=new Float64Array(n), v=new Float64Array(n), ac=new Float64Array(n), xabs=new Float64Array(n);
+  ac[0] = (-ag[0] - c*v[0] - k*u[0]) / m;
+  const Keff = m/(beta*dt*dt) + gamma*c/(beta*dt) + k;
+  for (let i=0; i<n-1; i++) {
+    const Feff = -m*ag[i+1] + m*(u[i]/(beta*dt*dt)+v[i]/(beta*dt)+ac[i]*(1/(2*beta)-1)) + c*(gamma*u[i]/(beta*dt)-v[i]*(1-gamma/beta)-dt*ac[i]*(1-gamma/(2*beta)));
+    u[i+1] = Feff/Keff;
+    ac[i+1] = (u[i+1]-u[i])/(beta*dt*dt) - v[i]/(beta*dt) - ac[i]*(1/(2*beta)-1);
+    v[i+1] = v[i] + dt*((1-gamma)*ac[i]+gamma*ac[i+1]);
+    xabs[i+1] = ac[i+1]+ag[i+1];
+  }
+  return { u, v, ac, xabs };
+}
+
+function calcularEspectro() {
+  const xi=+document.getElementById('xi').value/100, tipo=+document.getElementById('sismo').value;
+  const npts=+document.getElementById('pts').value, dur=+document.getElementById('dur').value, dt=0.01;
+  document.getElementById('loading').style.display='block';
+  const sismo = generarSismo(tipo, dur, dt);
+  accelRecord = sismo;
+  dibujarAcel(sismo.t, sismo.a);
+  setTimeout(() => {
+    spectrumT=[]; spectrumSa=[];
+    for (let i=0; i<npts; i++) {
+      const T = 0.05 + (4.0-0.05)*i/(npts-1);
+      const wn=2*Math.PI/T, m=1, k=m*wn*wn, c=2*xi*m*wn;
+      const res = newmarkBeta(m,c,k,sismo.a,dt);
+      spectrumT.push(T);
+      spectrumSa.push(Math.max(...res.xabs.map(Math.abs)));
+    }
+    dibujarEspectro();
+    document.getElementById('loading').style.display='none';
+    verRespuesta();
+  }, 30);
+}
+
+function verRespuesta() {
+  if (!accelRecord.t) return;
+  const xi=+document.getElementById('xi').value/100, T=+document.getElementById('T-sel').value, dt=0.01;
+  const wn=2*Math.PI/T, m=1, k=m*wn*wn, c=2*xi*m*wn;
+  const res = newmarkBeta(m,c,k,accelRecord.a,dt);
+  const saMax = Math.max(...res.xabs.map(Math.abs));
+  dibujarRespuesta(accelRecord.t, Array.from(res.xabs), saMax);
+  actualizarPuntoEspectro(T);
+}
+
+function dibujarAcel(t, a) {
+  const step=Math.max(1,Math.floor(t.length/800));
+  if (chartAcel) chartAcel.destroy();
+  chartAcel = new Chart(document.getElementById('chartAcel'), {
+    type:'line',
+    data:{ labels:t.filter((_,i)=>i%step===0).map(v=>v.toFixed(2)), datasets:[{ data:a.filter((_,i)=>i%step===0), borderColor:'#3b82f6', borderWidth:1, pointRadius:0, fill:false }] },
+    options:{ animation:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{maxTicksLimit:8,font:{size:10}},title:{display:true,text:'t (s)'}}, y:{ticks:{font:{size:10}},title:{display:true,text:'g'}} } }
+  });
+}
+
+function dibujarRespuesta(t, xabs, saMax) {
+  const step=Math.max(1,Math.floor(t.length/800));
+  const labels=t.filter((_,i)=>i%step===0).map(v=>v.toFixed(2));
+  const data=xabs.filter((_,i)=>i%step===0).map(Math.abs);
+  if (chartResp) chartResp.destroy();
+  chartResp = new Chart(document.getElementById('chartResp'), {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'|ẍ_abs|', data, borderColor:'#f97316', borderWidth:1, pointRadius:0, fill:false },
+      { label:'Sa máx', data:new Array(labels.length).fill(saMax), borderColor:'#22c55e', borderWidth:1.5, borderDash:[6,4], pointRadius:0, fill:false }
+    ]},
+    options:{ animation:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{maxTicksLimit:8,font:{size:10}},title:{display:true,text:'t (s)'}}, y:{min:0,ticks:{font:{size:10}}} } }
+  });
+}
+
+function dibujarEspectro() {
+  const Tsel=+document.getElementById('T-sel').value;
+  const dT=(spectrumT[1]||0.1)-(spectrumT[0]||0);
+  const idx=spectrumT.findIndex(T=>Math.abs(T-Tsel)<dT*1.5);
+  const saAtT=idx>=0?spectrumSa[idx]:0;
+  if (chartSpec) chartSpec.destroy();
+  chartSpec = new Chart(document.getElementById('chartSpec'), {
+    type:'line',
+    data:{ labels:spectrumT.map(v=>v.toFixed(2)), datasets:[
+      { label:'Sa(T,ξ)', data:spectrumSa, borderColor:'#7c3aed', borderWidth:2, pointRadius:0, fill:false, tension:0.3 },
+      { label:'T sel', data:spectrumT.map(T=>Math.abs(T-Tsel)<dT*1.5?saAtT:null), borderColor:'transparent', backgroundColor:'#f97316', pointRadius:spectrumT.map(T=>Math.abs(T-Tsel)<dT*1.5?8:0), pointBackgroundColor:'#f97316', showLine:false }
+    ]},
+    options:{ animation:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{maxTicksLimit:10,font:{size:11}},title:{display:true,text:'T (s)'}}, y:{min:0,ticks:{font:{size:11}},title:{display:true,text:'Sa (g)'}} } }
+  });
+}
+
+function actualizarPuntoEspectro(Tsel) {
+  if (!chartSpec||!spectrumT.length) return;
+  const dT=(spectrumT[1]||0.1)-(spectrumT[0]||0);
+  const idx=spectrumT.findIndex(T=>Math.abs(T-Tsel)<dT*1.5);
+  const saAtT=idx>=0?spectrumSa[idx]:0;
+  chartSpec.data.datasets[1].data=spectrumT.map(T=>Math.abs(T-Tsel)<dT*1.5?saAtT:null);
+  chartSpec.data.datasets[1].pointRadius=spectrumT.map(T=>Math.abs(T-Tsel)<dT*1.5?8:0);
+  chartSpec.update('none');
+}
+
+window.addEventListener('load', calcularEspectro);
+</script>
+</body>
+</html>
