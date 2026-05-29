@@ -7,73 +7,68 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #f0f2f5;
-      color: #333;
-      padding: 20px;
-    }
-    h1 {
-      text-align: center;
-      margin-bottom: 20px;
-      font-size: 1.4rem;
-      color: #2c3e50;
-    }
-    .card {
-      background: #fff;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; padding: 20px; }
+    h1 { text-align: center; margin-bottom: 20px; font-size: 1.4rem; color: #2c3e50; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
     .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; color: #2c3e50; }
-    .params-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
-    }
+    .params-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
     .param-item label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
     .param-item label span { font-weight: 700; color: #2c3e50; }
     input[type=range] { width: 100%; accent-color: #3b82f6; }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
     button {
-      padding: 9px 18px;
-      border: 1.5px solid #3b82f6;
-      border-radius: 8px;
-      background: #fff;
-      color: #3b82f6;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, color 0.2s;
+      padding: 9px 18px; border: 1.5px solid #3b82f6; border-radius: 8px;
+      background: #fff; color: #3b82f6; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
     }
     button:hover { background: #3b82f6; color: #fff; }
     button.primary { background: #3b82f6; color: #fff; }
     button.primary:hover { background: #2563eb; }
+    button.success { border-color: #22c55e; color: #22c55e; }
+    button.success:hover { background: #22c55e; color: #fff; }
+    button.danger { border-color: #ef4444; color: #ef4444; }
+    button.danger:hover { background: #ef4444; color: #fff; }
     .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 700px) { .charts-row { grid-template-columns: 1fr; } }
     .chart-box canvas { width: 100% !important; }
     .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
-    .chart-legend { font-size: 0.78rem; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
+    .chart-legend { font-size: 0.78rem; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .t-slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.83rem; }
     .t-slider-row input { flex: 1; }
     .t-label { font-weight: 700; color: #2c3e50; white-space: nowrap; }
     #loading { display: none; text-align: center; padding: 8px; font-size: 0.85rem; color: #6b7280; }
-    .spinner {
-      display: inline-block; width: 16px; height: 16px;
-      border: 2px solid #d1d5db; border-top-color: #3b82f6;
-      border-radius: 50%; animation: spin 0.6s linear infinite;
-      vertical-align: middle; margin-right: 6px;
-    }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #d1d5db; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* CSV import */
+    .csv-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+    .csv-section h3 { font-size: 0.85rem; font-weight: 600; color: #6b7280; margin-bottom: 10px; }
+    .csv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .csv-info { font-size: 0.78rem; color: #6b7280; margin-top: 6px; }
+    .csv-info span { font-weight: 600; color: #2c3e50; }
+    .file-label {
+      display: inline-block; padding: 8px 14px; border: 1.5px dashed #3b82f6;
+      border-radius: 8px; cursor: pointer; font-size: 0.82rem; color: #3b82f6;
+      background: #eff6ff; transition: background 0.2s;
+    }
+    .file-label:hover { background: #dbeafe; }
+    input[type=file] { display: none; }
+
+    .col-select { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .col-select label { font-size: 0.8rem; color: #374151; }
+    .col-select select { font-size: 0.8rem; padding: 3px 6px; border-radius: 6px; border: 1px solid #d1d5db; }
+
+    /* Tabla exportar */
+    .export-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: #f3f4f6; color: #374151; }
+    .tag.loaded { background: #dcfce7; color: #166534; }
   </style>
 </head>
 <body>
 
 <h1>🌍 Análisis Sísmico — Método de Newmark-β</h1>
 
-<!-- PARÁMETROS -->
+<!-- ── PARÁMETROS ── -->
 <div class="card">
   <h2>Parámetros del análisis</h2>
   <div class="params-grid">
@@ -102,9 +97,37 @@
     <button onclick="verRespuesta()">Ver respuesta en T seleccionado ↗</button>
   </div>
   <div id="loading"><span class="spinner"></span>Calculando espectro…</div>
+
+  <!-- CSV IMPORT -->
+  <div class="csv-section">
+    <h3>📂 Cargar registro sísmico real (CSV)</h3>
+    <div class="csv-row">
+      <label class="file-label" for="csvFile">📁 Seleccionar archivo CSV</label>
+      <input type="file" id="csvFile" accept=".csv,.txt" onchange="cargarCSV(event)">
+      <span id="csv-status" class="tag">Sin archivo</span>
+      <button class="danger" onclick="limpiarCSV()" style="padding:6px 12px;font-size:0.78rem;">✕ Limpiar</button>
+    </div>
+    <div class="col-select" id="col-select-row" style="display:none;">
+      <label>Columna tiempo: <select id="col-t"></select></label>
+      <label>Columna aceleración: <select id="col-a"></select></label>
+      <label>Separador:
+        <select id="sep-sel">
+          <option value=",">,  (coma)</option>
+          <option value=";">; (punto y coma)</option>
+          <option value=" "> (espacio)</option>
+          <option value="	">	(tabulador)</option>
+        </select>
+      </label>
+      <button onclick="aplicarCSV()" style="padding:5px 12px;font-size:0.78rem;" class="primary">Aplicar</button>
+    </div>
+    <div class="csv-info" id="csv-info"></div>
+    <div class="csv-info" style="margin-top:4px;color:#9ca3af;">
+      Formato esperado: dos columnas — <b>tiempo [s]</b> y <b>aceleración [g]</b>. Primera fila puede ser encabezado.
+    </div>
+  </div>
 </div>
 
-<!-- GRÁFICAS MEDIAS -->
+<!-- ── GRÁFICAS MEDIAS ── -->
 <div class="charts-row" style="margin-bottom:20px;">
   <div class="card chart-box">
     <h2>Registro de aceleración del suelo</h2>
@@ -127,7 +150,7 @@
   </div>
 </div>
 
-<!-- ESPECTRO -->
+<!-- ── ESPECTRO ── -->
 <div class="card">
   <h2>Espectro de respuesta Sa(T)</h2>
   <div class="chart-legend">
@@ -135,13 +158,25 @@
     <span><span class="legend-dot" style="background:#f97316;border-radius:50%;"></span>T seleccionado</span>
   </div>
   <canvas id="chartSpec" height="220"></canvas>
+  <div class="export-row">
+    <button class="success" onclick="exportarCSV()">📥 Exportar espectro CSV</button>
+    <button onclick="exportarPNG()">🖼️ Exportar gráfico PNG</button>
+    <span id="export-status" style="font-size:0.8rem;color:#6b7280;align-self:center;"></span>
+  </div>
 </div>
 
 <script>
+/* ================================================================
+   ESTADO GLOBAL
+================================================================ */
 let accelRecord = {};
 let spectrumT = [], spectrumSa = [];
 let chartAcel, chartResp, chartSpec;
+let csvRawLines = [], csvHeaders = [];
 
+/* ================================================================
+   SLIDERS
+================================================================ */
 const simoLabels = ['Sintético', 'Pulso', 'Real'];
 document.getElementById('xi').addEventListener('input', e => document.getElementById('xi-val').textContent = e.target.value + '%');
 document.getElementById('sismo').addEventListener('input', e => document.getElementById('sismo-val').textContent = simoLabels[+e.target.value]);
@@ -152,6 +187,9 @@ document.getElementById('T-sel').addEventListener('input', e => {
   verRespuesta();
 });
 
+/* ================================================================
+   GENERADOR DE SISMO SINTÉTICO
+================================================================ */
 function generarSismo(tipo, dur, dt=0.01) {
   const n = Math.round(dur / dt) + 1;
   const t = Array.from({length: n}, (_, i) => i * dt);
@@ -161,12 +199,12 @@ function generarSismo(tipo, dur, dt=0.01) {
     const rand = () => { seed = (seed * 1664525 + 1013904223) & 0xffffffff; return (seed >>> 0) / 0xffffffff * 2 - 1; };
     let raw = t.map(() => rand());
     for (let k = 2; k < n-2; k++) raw[k] = (raw[k-2]+raw[k-1]+raw[k]+raw[k+1]+raw[k+2])/5;
-    const t1 = dur*0.1, t2 = dur*0.6;
-    const env = t.map(ti => ti < t1 ? (ti/t1)**2 : ti < t2 ? 1.0 : Math.exp(-3*(ti-t2)/(dur-t2)));
-    a = raw.map((r, i) => r * env[i] * 0.4);
+    const t1=dur*0.1, t2=dur*0.6;
+    const env = t.map(ti => ti<t1?(ti/t1)**2:ti<t2?1.0:Math.exp(-3*(ti-t2)/(dur-t2)));
+    a = raw.map((r,i) => r*env[i]*0.4);
   } else if (tipo === 1) {
-    const fp = 1.5, t0 = dur/3;
-    a = t.map(ti => { const u = Math.PI*fp*(ti-t0); return (1-2*u*u)*Math.exp(-u*u)*0.5; });
+    const fp=1.5, t0=dur/3;
+    a = t.map(ti => { const u=Math.PI*fp*(ti-t0); return (1-2*u*u)*Math.exp(-u*u)*0.5; });
   } else {
     const freqs=[0.5,1.0,1.5,2.0,3.0,4.0,5.0], amps=[0.05,0.12,0.20,0.15,0.10,0.07,0.04], phases=[0.3,1.1,2.4,0.8,1.7,0.5,2.1];
     const env = t.map(ti => { const t1=dur*0.05,t2=dur*0.55; return ti<t1?ti/t1:ti<t2?1:Math.exp(-2*(ti-t2)/(dur-t2)); });
@@ -175,6 +213,99 @@ function generarSismo(tipo, dur, dt=0.01) {
   return { t, a };
 }
 
+/* ================================================================
+   CARGA DE CSV
+================================================================ */
+function cargarCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    csvRawLines = text.trim().split(/\r?\n/);
+    // Detectar separador automático
+    const firstLine = csvRawLines[0];
+    let sep = ',';
+    if (firstLine.includes(';')) sep = ';';
+    else if (firstLine.includes('\t')) sep = '\t';
+    else if (firstLine.split(' ').length > 2) sep = ' ';
+    document.getElementById('sep-sel').value = sep;
+
+    parsearEncabezados(sep);
+    document.getElementById('col-select-row').style.display = 'flex';
+    document.getElementById('csv-status').textContent = `📄 ${file.name}`;
+    document.getElementById('csv-status').className = 'tag loaded';
+  };
+  reader.readAsText(file);
+}
+
+function parsearEncabezados(sep) {
+  if (!csvRawLines.length) return;
+  const firstLine = csvRawLines[0].split(sep);
+  const secondLine = csvRawLines[1] ? csvRawLines[1].split(sep) : [];
+  const hasHeader = isNaN(parseFloat(firstLine[0]));
+  csvHeaders = hasHeader ? firstLine.map(h => h.trim()) : firstLine.map((_, i) => `Columna ${i+1}`);
+  const startRow = hasHeader ? 1 : 0;
+
+  // Poblar selects de columnas
+  ['col-t','col-a'].forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    csvHeaders.forEach((h, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = h || `Col ${i+1}`;
+      if (i === idx) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  document.getElementById('csv-info').innerHTML =
+    `Filas de datos detectadas: <span>${csvRawLines.length - (hasHeader?1:0)}</span> | Columnas: <span>${csvHeaders.length}</span>`;
+}
+
+document.getElementById('sep-sel').addEventListener('change', e => {
+  if (csvRawLines.length) parsearEncabezados(e.target.value);
+});
+
+function aplicarCSV() {
+  const sep = document.getElementById('sep-sel').value;
+  const colT = +document.getElementById('col-t').value;
+  const colA = +document.getElementById('col-a').value;
+  const hasHeader = isNaN(parseFloat(csvRawLines[0].split(sep)[0]));
+  const startRow = hasHeader ? 1 : 0;
+
+  const t = [], a = [];
+  for (let i = startRow; i < csvRawLines.length; i++) {
+    const parts = csvRawLines[i].split(sep);
+    const tv = parseFloat(parts[colT]);
+    const av = parseFloat(parts[colA]);
+    if (!isNaN(tv) && !isNaN(av)) { t.push(tv); a.push(av); }
+  }
+
+  if (t.length < 10) {
+    alert('⚠️ No se pudieron leer suficientes datos. Verifica el separador y las columnas.'); return;
+  }
+
+  accelRecord = { t, a };
+  dibujarAcel(t, a);
+  document.getElementById('csv-info').innerHTML =
+    `✅ Registro cargado: <span>${t.length} puntos</span> | Duración: <span>${t[t.length-1].toFixed(2)} s</span> | PGA: <span>${Math.max(...a.map(Math.abs)).toFixed(4)} g</span>`;
+}
+
+function limpiarCSV() {
+  csvRawLines = []; csvHeaders = [];
+  document.getElementById('csvFile').value = '';
+  document.getElementById('csv-status').textContent = 'Sin archivo';
+  document.getElementById('csv-status').className = 'tag';
+  document.getElementById('col-select-row').style.display = 'none';
+  document.getElementById('csv-info').textContent = '';
+  accelRecord = {};
+}
+
+/* ================================================================
+   NEWMARK-BETA
+================================================================ */
 function newmarkBeta(m, c, k, ag, dt, gamma=0.5, beta=0.25) {
   const n = ag.length;
   const u=new Float64Array(n), v=new Float64Array(n), ac=new Float64Array(n), xabs=new Float64Array(n);
@@ -190,13 +321,28 @@ function newmarkBeta(m, c, k, ag, dt, gamma=0.5, beta=0.25) {
   return { u, v, ac, xabs };
 }
 
+/* ================================================================
+   CALCULAR ESPECTRO
+================================================================ */
 function calcularEspectro() {
-  const xi=+document.getElementById('xi').value/100, tipo=+document.getElementById('sismo').value;
-  const npts=+document.getElementById('pts').value, dur=+document.getElementById('dur').value, dt=0.01;
+  const xi=+document.getElementById('xi').value/100;
+  const npts=+document.getElementById('pts').value;
+  let sismo;
+
+  if (accelRecord.t && accelRecord.t.length > 10) {
+    sismo = accelRecord;
+  } else {
+    const tipo=+document.getElementById('sismo').value;
+    const dur=+document.getElementById('dur').value;
+    sismo = generarSismo(tipo, dur, 0.01);
+    accelRecord = sismo;
+  }
+
   document.getElementById('loading').style.display='block';
-  const sismo = generarSismo(tipo, dur, dt);
-  accelRecord = sismo;
   dibujarAcel(sismo.t, sismo.a);
+
+  const dt = sismo.t.length > 1 ? sismo.t[1] - sismo.t[0] : 0.01;
+
   setTimeout(() => {
     spectrumT=[]; spectrumSa=[];
     for (let i=0; i<npts; i++) {
@@ -214,7 +360,8 @@ function calcularEspectro() {
 
 function verRespuesta() {
   if (!accelRecord.t) return;
-  const xi=+document.getElementById('xi').value/100, T=+document.getElementById('T-sel').value, dt=0.01;
+  const xi=+document.getElementById('xi').value/100, T=+document.getElementById('T-sel').value;
+  const dt = accelRecord.t.length > 1 ? accelRecord.t[1] - accelRecord.t[0] : 0.01;
   const wn=2*Math.PI/T, m=1, k=m*wn*wn, c=2*xi*m*wn;
   const res = newmarkBeta(m,c,k,accelRecord.a,dt);
   const saMax = Math.max(...res.xabs.map(Math.abs));
@@ -222,6 +369,9 @@ function verRespuesta() {
   actualizarPuntoEspectro(T);
 }
 
+/* ================================================================
+   CHARTS
+================================================================ */
 function dibujarAcel(t, a) {
   const step=Math.max(1,Math.floor(t.length/800));
   if (chartAcel) chartAcel.destroy();
@@ -273,6 +423,42 @@ function actualizarPuntoEspectro(Tsel) {
   chartSpec.update('none');
 }
 
+/* ================================================================
+   EXPORTAR ESPECTRO CSV
+================================================================ */
+function exportarCSV() {
+  if (!spectrumT.length) { alert('⚠️ Primero calcula el espectro.'); return; }
+  const xi = document.getElementById('xi').value;
+  let csv = `T (s),Sa (g)\n`;
+  spectrumT.forEach((T, i) => { csv += `${T.toFixed(4)},${spectrumSa[i].toFixed(6)}\n`; });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `espectro_xi${xi}pct.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  document.getElementById('export-status').textContent = `✅ Exportado: espectro_xi${xi}pct.csv`;
+  setTimeout(() => document.getElementById('export-status').textContent = '', 4000);
+}
+
+/* ================================================================
+   EXPORTAR GRÁFICO PNG
+================================================================ */
+function exportarPNG() {
+  if (!chartSpec) { alert('⚠️ Primero calcula el espectro.'); return; }
+  const url = document.getElementById('chartSpec').toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'espectro_respuesta.png';
+  a.click();
+  document.getElementById('export-status').textContent = '✅ Imagen exportada.';
+  setTimeout(() => document.getElementById('export-status').textContent = '', 4000);
+}
+
+/* ================================================================
+   INIT
+================================================================ */
 window.addEventListener('load', calcularEspectro);
 </script>
 </body>
